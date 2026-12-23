@@ -1,2 +1,15 @@
-# RigelCompanion
-Jarivis, hacete hembra
+# Rigel
+
+Rigel is an original, Spanish-language Android companion with an elegant, old-world aesthetic. Its first version includes a draggable floating character, a private on-device notes page, and scheduled reminders and alarms. The launcher icon uses `app/src/main/res/drawable/icono.png`.
+
+## Build
+
+Open this project in Android Studio and sync the Gradle project, or run `./gradlew :app:assembleDebug`. It targets Android 8.0 (API 26) and newer.
+
+## Floating companion
+
+From the app, tap **Invitar a Rigel a flotar** and allow the Android “Display over other apps” permission. Tap the floating portrait to reopen Rigel; drag it to move it. The portrait uses `app/src/main/res/drawable/rigel1.png`.
+
+## Local data and alerts
+
+Notes and scheduled events are stored on the device and excluded from Android backup. Notifications are used for reminders and alarms; Android may ask for notification permission. Alarms use Android's exact-alarm permission, while reminders may be delivered a little later to save power. Scheduled events are restored after a device restart.
