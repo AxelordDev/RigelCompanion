@@ -388,6 +388,11 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        const val BACKGROUND = 0xFF111827.toInt()
+        const val PANEL = 0xFF1A2233.toInt()
+        const val CREAM = 0xFFF5EEDC.toInt()
+        const val GOLD = 0xFFD7B56D.toInt()
+        const val MUTED = 0xFFAEB5C2.toInt()
         const val KIND_REMINDER = "reminder"
         const val KIND_ALARM = "alarm"
         const val CHANNEL_REMINDERS = "reminders"
