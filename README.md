@@ -8,7 +8,7 @@ Open this project in Android Studio and sync the Gradle project, or run `./gradl
 
 ## Floating companion
 
-From the app, tap **Invitar a Rigel a flotar** and allow the Android “Display over other apps” permission. Tap the floating portrait to reopen Rigel; drag it to move it. The portrait uses `app/src/main/res/drawable/rigel1.png`.
+From the app, tap **Invitar a Rigel a flotar** and allow the Android “Display over other apps” permission. Tap the floating portrait to reveal shortcuts for adding a note, alarm, or reminder. Drag the portrait to move it, or drag it to **Soltar para cerrar** to dismiss it. The portrait uses `app/src/main/res/drawable/rigel1.png`.
 
 ## Local data and alerts
 
