@@ -32,12 +32,15 @@ import android.widget.TextView
 import android.widget.Toast
 import java.text.DateFormat
 import java.util.Calendar
+import kotlin.random.Random
 
 class MainActivity : Activity() {
     private val store by lazy { LocalStore(this) }
     private lateinit var noteInput: EditText
     private lateinit var eventList: LinearLayout
     private lateinit var overlayButton: Button
+    private lateinit var phraseView: TextView
+    private var lastPhraseIndex = -1
     private var waitingForAlarmPermission = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +49,13 @@ class MainActivity : Activity() {
         requestNotificationPermission()
         setContentView(createScreen())
         renderEvents()
+        window.decorView.post { handleQuickAction(intent) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        window.decorView.post { handleQuickAction(intent) }
     }
 
     override fun onResume() {
@@ -83,11 +93,22 @@ class MainActivity : Activity() {
         scroll.addView(content)
 
         content.addView(label("R I G E L", 13, GOLD, bold = true))
-        content.addView(label("Tu compañera\nde otra era", 32, CREAM, bold = true).apply {
-            setPadding(0, dp(8), 0, dp(4))
-        })
-        content.addView(label("Un pequeño refugio entre las estrellas.", 15, MUTED).apply {
-            setPadding(0, 0, 0, dp(20))
+        phraseView = TextView(this).apply {
+            text = randomPhrase()
+            textSize = 16f
+            setTextColor(CREAM)
+            gravity = Gravity.CENTER
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = roundedBackground(PANEL, dp(16))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Frase de Rigel. Toca para cambiarla."
+            setOnClickListener { text = randomPhrase() }
+            minimumHeight = dp(104)
+        }
+        content.addView(phraseView, matchWidth().apply {
+            topMargin = dp(12)
+            bottomMargin = dp(20)
         })
 
         val avatar = ImageView(this).apply {
@@ -239,6 +260,37 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun handleQuickAction(intent: Intent?) {
+        val action = intent?.getStringExtra(EXTRA_QUICK_ACTION) ?: return
+        intent.removeExtra(EXTRA_QUICK_ACTION)
+        when (action) {
+            ACTION_ADD_NOTE -> promptForNote()
+            KIND_ALARM, KIND_REMINDER -> promptForEvent(action)
+        }
+    }
+
+    private fun promptForNote() {
+        val input = EditText(this).apply {
+            hint = "Escribe aquí tu nota..."
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            minLines = 3
+            setText(store.getNote())
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Nueva nota")
+            .setView(input)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Guardar") { _, _ ->
+                store.saveNote(input.text.toString())
+                if (::noteInput.isInitialized) noteInput.setText(input.text)
+                toast("Nota guardada en este dispositivo.")
+            }
+            .show()
+    }
+
     private fun pickEventDate(title: String, kind: String) {
         val now = Calendar.getInstance()
         DatePickerDialog(
@@ -369,6 +421,21 @@ class MainActivity : Activity() {
         background = roundedBackground(GOLD, dp(12))
     }
 
+    private fun randomPhrase(): String {
+        val phrases = resources.getStringArray(R.array.rigel_phrases)
+        if (phrases.isEmpty()) return ""
+        if (phrases.size == 1) {
+            lastPhraseIndex = 0
+            return phrases[0]
+        }
+        var index: Int
+        do {
+            index = Random.nextInt(phrases.size)
+        } while (index == lastPhraseIndex)
+        lastPhraseIndex = index
+        return phrases[index]
+    }
+
     private fun roundedBackground(color: Int, radius: Int, stroke: Int? = null) =
         GradientDrawable().apply {
             setColor(color)
@@ -399,6 +466,8 @@ class MainActivity : Activity() {
         const val CHANNEL_ALARMS = "alarms"
         const val KEY_OVERLAY_ACTIVE = "overlay_active"
         const val REQUEST_NOTIFICATIONS = 1
+        const val EXTRA_QUICK_ACTION = "quick_action"
+        const val ACTION_ADD_NOTE = "add_note"
     }
 }
 

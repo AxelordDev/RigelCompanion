@@ -1,3 +1,21 @@
 <resources>
     <string name="app_name">Rigel</string>
+    <string-array name="rigel_phrases">
+        <item>Estoy contigo. No te rindas.</item>
+        <item>Recuerda tomar un descanso.</item>
+        <item>Toma agua y duerme bien.</item>
+        <item>No debes cargar con todo, pide ayuda.</item>
+        <item>No fuimos creados para trabajar incesantemente. Vive.</item>
+        <item>No dejes nada para más tarde.</item>
+        <item>A veces pinta bien, a veces mal. Pero al final, volveremos a ver el sol salir.</item>
+        <item>Ama a tus amigos, es la mejor manera de ejercitar dicho sentimiento.</item>
+        <item>Pinta, escribe, canta, toca un instrumento, haz cosas que no produzcan dinero.</item>
+        <item>Sal a ver las estrellas de noche, y si hay suerte, verás también la luna.</item>
+        <item>Detente un momento a disfrutar de los árboles, el cielo, la naturaleza. Parece que en algún momento, no la tendremos más.</item>
+        <item>Recuerda a quienes quieres, cuánto los quieres, con palabras o con acciones, pero hazlo.</item>
+        <item>Haz lo que quieras hacer, sé quien quieras ser. Nunca es demasiado tarde.</item>
+        <item>Hoy quizá sea muy pronto, pero mañana será demasiado tarde.</item>
+        <item>Sé amable con los demás. Pero no dudes en poner en su lugar a los groseros e injustos.</item>
+        <item>El paso más importante no es el primero, es el siguiente, siempre el siguiente paso.</item>
+    </string-array>
 </resources>
