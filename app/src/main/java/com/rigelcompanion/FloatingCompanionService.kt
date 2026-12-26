@@ -84,6 +84,7 @@ class FloatingCompanionService : Service() {
                 "＋ Agregar nota" to MainActivity.ACTION_ADD_NOTE,
                 "＋ Alarma" to MainActivity.KIND_ALARM,
                 "＋ Recordatorio" to MainActivity.KIND_REMINDER,
+                "＋ Cumpleaños" to MainActivity.KIND_BIRTHDAY,
             ).forEach { (title, action) ->
                 addView(TextView(this@FloatingCompanionService).apply {
                     text = title
@@ -109,10 +110,10 @@ class FloatingCompanionService : Service() {
         val screenHeight = resources.displayMetrics.heightPixels
         val menuX = layoutParams.x.coerceIn(dp(8), (screenWidth - menuWidth - dp(8)).coerceAtLeast(dp(8)))
         val belowAvatar = layoutParams.y + dp(84)
-        val menuY = if (belowAvatar + dp(200) < screenHeight) {
+        val menuY = if (belowAvatar + dp(260) < screenHeight) {
             belowAvatar
         } else {
-            (layoutParams.y - dp(220)).coerceAtLeast(dp(8))
+            (layoutParams.y - dp(280)).coerceAtLeast(dp(8))
         }
         val menuParams = WindowManager.LayoutParams(
             menuWidth,

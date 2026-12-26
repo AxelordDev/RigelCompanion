@@ -12,4 +12,4 @@ From the app, tap **Invitar a Rigel a flotar** and allow the Android “Display 
 
 ## Local data and alerts
 
-Notes and scheduled events are stored on the device and excluded from Android backup. Notifications are used for reminders and alarms; Android may ask for notification permission. Alarms use Android's exact-alarm permission, while reminders may be delivered a little later to save power. Scheduled events are restored after a device restart.
+Notes, scheduled events, and birthdays are stored on the device and excluded from Android backup. The birthday calendar highlights saved birthdays, and each birthday sends an annual notification at 9:00 a.m. on the preceding day. Birthday photos are selected from the device. Notifications are used for reminders, alarms, and birthdays; Android may ask for notification permission. Alarms use Android's exact-alarm permission, while reminders may be delivered a little later to save power. Scheduled events and birthday notifications are restored after a device restart.

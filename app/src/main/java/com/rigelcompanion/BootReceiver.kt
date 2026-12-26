@@ -10,5 +10,7 @@ class BootReceiver : BroadcastReceiver() {
         LocalStore(context).getEvents()
             .filter { it.timeMillis > System.currentTimeMillis() }
             .forEach { scheduleEvent(context, it) }
+        LocalStore(context).getBirthdays()
+            .forEach { scheduleBirthdayReminder(context, it) }
     }
 }
