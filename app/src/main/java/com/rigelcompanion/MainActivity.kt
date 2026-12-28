@@ -40,6 +40,7 @@ import kotlin.random.Random
 
 class MainActivity : Activity() {
     private val store by lazy { LocalStore(this) }
+    private val appUpdater by lazy { AppUpdater(this) }
     private lateinit var notesPreview: LinearLayout
     private lateinit var eventList: LinearLayout
     private lateinit var birthdayCalendar: LinearLayout
@@ -56,6 +57,7 @@ class MainActivity : Activity() {
     private var selectedBirthdayDate: Calendar? = null
     private var lastPhraseIndex = -1
     private var waitingForAlarmPermission = false
+    private var hasCheckedForAppUpdate = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,10 +79,15 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::overlayButton.isInitialized) {
+            appUpdater.onResume()
             updateOverlayButton()
             renderNotes()
             renderEvents()
             renderBirthdays()
+            if (!hasCheckedForAppUpdate) {
+                hasCheckedForAppUpdate = true
+                appUpdater.checkForUpdates()
+            }
         }
         if (waitingForAlarmPermission) {
             waitingForAlarmPermission = false
@@ -90,6 +97,16 @@ class MainActivity : Activity() {
                 toast("Sin este permiso, Android no puede garantizar la hora exacta.")
             }
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (::overlayButton.isInitialized) appUpdater.onPause()
+    }
+
+    override fun onDestroy() {
+        if (::overlayButton.isInitialized) appUpdater.onDestroy()
+        super.onDestroy()
     }
 
     private fun createScreen(): View {
