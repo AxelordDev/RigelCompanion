@@ -26,4 +26,13 @@ gh release create v0.1.1 app/build/outputs/apk/debug/app-debug.apk#rigelcompanio
   --title "Rigel 0.1.1" --notes "Añade actualizaciones desde la app"
 ```
 
-For each later release, increment `versionCode` and `versionName` in `app/build.gradle.kts`, then build and publish a release whose `vMAJOR.MINOR.PATCH` tag matches the new version. Keep the Codespace's debug signing key (`~/.android/debug.keystore`) safe and persistent. Android accepts an in-place update only when its signature matches the installed app; losing or regenerating this key means users must uninstall and reinstall, which deletes local app data.
+For each later release, increment `versionCode` and `versionName` in `app/build.gradle.kts`, then build and publish a release whose `vMAJOR.MINOR.PATCH` tag matches the new version. The updater looks for an asset whose actual filename is `rigelcompanion.apk`; GitHub CLI's `#label` syntax changes only the display label, not that filename:
+
+```sh
+./gradlew :app:assembleDebug
+cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/rigelcompanion.apk
+gh release create v0.1.2 app/build/outputs/apk/debug/rigelcompanion.apk \
+  --title "Rigel 0.1.2" --notes "Actualización de Rigel"
+```
+
+Keep the Codespace's debug signing key (`~/.android/debug.keystore`) safe and persistent. Android accepts an in-place update only when its signature matches the installed app; losing or regenerating this key means users must uninstall and reinstall, which deletes local app data.
