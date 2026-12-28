@@ -17,6 +17,8 @@ data class CompanionNote(
     val title: String,
     val content: String,
     val updatedAt: Long = System.currentTimeMillis(),
+    val contentIsHtml: Boolean = false,
+    val folder: String? = null,
 )
 
 data class CompanionBirthday(
@@ -44,6 +46,8 @@ class LocalStore(context: Context) {
                             title = item.getString("title"),
                             content = item.getString("content"),
                             updatedAt = item.getLong("updatedAt"),
+                            contentIsHtml = item.optBoolean("contentIsHtml", false),
+                            folder = item.optString("folder").takeIf { it.isNotBlank() },
                         ),
                     )
                 }
@@ -147,7 +151,9 @@ class LocalStore(context: Context) {
                     .put("id", note.id)
                     .put("title", note.title)
                     .put("content", note.content)
-                    .put("updatedAt", note.updatedAt),
+                    .put("updatedAt", note.updatedAt)
+                    .put("contentIsHtml", note.contentIsHtml)
+                    .put("folder", note.folder),
             )
         }
         preferences.edit().putString(KEY_NOTES, array.toString()).apply()

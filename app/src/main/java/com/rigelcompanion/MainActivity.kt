@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Html
 import android.text.InputType
 import android.util.Log
 import android.view.Gravity
@@ -26,7 +27,6 @@ import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -40,15 +40,12 @@ import kotlin.random.Random
 
 class MainActivity : Activity() {
     private val store by lazy { LocalStore(this) }
-    private lateinit var noteTitleInput: EditText
-    private lateinit var noteInput: EditText
-    private lateinit var notesList: LinearLayout
+    private lateinit var notesPreview: LinearLayout
     private lateinit var eventList: LinearLayout
     private lateinit var birthdayCalendar: LinearLayout
     private lateinit var birthdayList: LinearLayout
     private lateinit var overlayButton: Button
     private lateinit var phraseView: TextView
-    private var editingNoteId: String? = null
     private var birthdayDate = Calendar.getInstance()
     private var birthdayPhotoUri: Uri? = null
     private var birthdayPhotoUriNeedsPermission = false
@@ -143,7 +140,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = dp(12)
         })
-        content.addView(label("Rigel, tu compañera", 13, MUTED).apply {
+        content.addView(label("Rigel", 13, MUTED).apply {
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(16))
         })
@@ -152,51 +149,17 @@ class MainActivity : Activity() {
         overlayButton.setOnClickListener { toggleOverlay() }
         content.addView(overlayButton, matchWidth().apply { bottomMargin = dp(24) })
 
-        content.addView(sectionTitle("Cuaderno"))
-        noteTitleInput = EditText(this).apply {
-            setTextColor(CREAM)
-            setHintTextColor(MUTED)
-            hint = "Título de la nota"
-            textSize = 16f
-            setSingleLine(true)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = roundedBackground(PANEL, dp(12))
+        content.addView(sectionTitle("Notas"))
+        notesPreview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        content.addView(noteTitleInput, matchWidth().apply { bottomMargin = dp(10) })
-        noteInput = EditText(this).apply {
-            setTextColor(CREAM)
-            setHintTextColor(MUTED)
-            hint = "Escribe aquí tus notas..."
-            textSize = 16f
-            minLines = 4
-            gravity = Gravity.TOP
-            inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = roundedBackground(PANEL, dp(12))
-        }
-        content.addView(noteInput, matchWidth().apply { bottomMargin = dp(10) })
-        content.addView(button("Guardar nota").apply {
-            setOnClickListener { saveCurrentNote() }
+        content.addView(notesPreview, matchWidth().apply { bottomMargin = dp(8) })
+        content.addView(button("Abrir cuaderno").apply {
+            setOnClickListener { openNotes() }
         }, matchWidth().apply { bottomMargin = dp(8) })
-        content.addView(label("＋ Nueva nota", 14, GOLD, bold = true).apply {
-            gravity = Gravity.CENTER
-            isClickable = true
-            isFocusable = true
-            setPadding(dp(12), dp(10), dp(12), dp(16))
-            setOnClickListener { startNewNote() }
-        }, matchWidth())
-
-        val notesScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-        }
-        notesList = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        notesScroll.addView(notesList)
-        content.addView(notesScroll, matchWidth().apply { bottomMargin = dp(28) })
+        content.addView(button("＋ Nueva nota").apply {
+            setOnClickListener { openNotes(createNewNote = true) }
+        }, matchWidth().apply { bottomMargin = dp(28) })
 
         content.addView(sectionTitle("Recordatorios y alarmas"))
         content.addView(label(
@@ -329,7 +292,7 @@ class MainActivity : Activity() {
         val action = intent?.getStringExtra(EXTRA_QUICK_ACTION) ?: return
         intent.removeExtra(EXTRA_QUICK_ACTION)
         when (action) {
-            ACTION_ADD_NOTE -> promptForNote()
+            ACTION_ADD_NOTE -> openNotes(createNewNote = true)
             KIND_ALARM, KIND_REMINDER, KIND_BIRTHDAY -> promptForEvent(action)
         }
     }
@@ -485,137 +448,66 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun promptForNote() {
-        val titleInput = EditText(this).apply {
-            hint = "Título de la nota"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-        }
-        val contentInput = EditText(this).apply {
-            hint = "Escribe aquí tu nota..."
-            inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            minLines = 3
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-        }
-        val noteForm = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(titleInput)
-            addView(contentInput)
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Nueva nota")
-            .setView(noteForm)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Guardar") { _, _ ->
-                saveNote(titleInput.text.toString(), contentInput.text.toString(), noteId = null)
-            }
-            .show()
-    }
-
-    private fun saveCurrentNote() {
-        saveNote(noteTitleInput.text.toString(), noteInput.text.toString())
-    }
-
-    private fun saveNote(title: String, content: String, noteId: String? = editingNoteId) {
-        val cleanTitle = title.trim()
-        if (cleanTitle.isBlank()) {
-            toast("Escribe un título para la nota.")
-            return
-        }
-        if (content.isBlank()) {
-            toast("Escribe algo en la nota antes de guardarla.")
-            return
-        }
-
-        val note = store.getNotes().firstOrNull { it.id == noteId }
-            ?.copy(title = cleanTitle, content = content)
-            ?: CompanionNote(title = cleanTitle, content = content)
-        store.saveNote(note)
-        editingNoteId = note.id
-        if (::noteTitleInput.isInitialized) noteTitleInput.setText(cleanTitle)
-        if (::noteInput.isInitialized) noteInput.setText(content)
-        renderNotes()
-        toast("Nota guardada en este dispositivo.")
-    }
-
-    private fun startNewNote() {
-        editingNoteId = null
-        noteTitleInput.text.clear()
-        noteInput.text.clear()
-        noteTitleInput.requestFocus()
-        renderNotes()
-    }
-
-    private fun selectNote(note: CompanionNote) {
-        editingNoteId = note.id
-        noteTitleInput.setText(note.title)
-        noteInput.setText(note.content)
-        renderNotes()
-    }
-
     private fun renderNotes() {
-        if (!::notesList.isInitialized) return
-        notesList.removeAllViews()
+        if (!::notesPreview.isInitialized) return
+        notesPreview.removeAllViews()
         val notes = store.getNotes()
         if (notes.isEmpty()) {
-            notesList.addView(label("Tus notas guardadas aparecerán aquí.", 14, MUTED).apply {
-                setPadding(0, dp(4), 0, dp(16))
+            notesPreview.addView(label("Tus notas guardadas aparecerán aquí.", 14, MUTED).apply {
+                setPadding(0, 0, 0, dp(12))
             })
             return
         }
-        notes.forEach { note ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background = roundedBackground(
-                    if (note.id == editingNoteId) 0xFF263247.toInt() else PANEL,
-                    dp(12),
-                    if (note.id == editingNoteId) GOLD else null,
-                )
-                setPadding(dp(12), dp(10), dp(12), dp(10))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { selectNote(note) }
+        notes.take(3).forEach { note ->
+            val preview = if (note.contentIsHtml) {
+                Html.fromHtml(note.content, Html.FROM_HTML_MODE_COMPACT).toString()
+            } else {
+                note.content
             }
-            val heading = LinearLayout(this).apply {
+            val previewButton = button(
+                "${note.title}\n${preview.replace('\n', ' ').take(70)}",
+            ).apply {
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                setTextColor(CREAM)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+                minHeight = dp(64)
+                setOnClickListener { openNotes(noteId = note.id) }
+            }
+            val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                addView(previewButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(TextView(this@MainActivity).apply {
+                    text = "×"
+                    textSize = 24f
+                    setTextColor(GOLD)
+                    gravity = Gravity.CENTER
+                    contentDescription = "Eliminar ${note.title}"
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(dp(12), dp(8), dp(8), dp(8))
+                    setOnClickListener {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Eliminar nota")
+                            .setMessage("¿Quieres eliminar «${note.title}»?")
+                            .setNegativeButton("Cancelar", null)
+                            .setPositiveButton("Eliminar") { _, _ ->
+                                store.removeNote(note.id)
+                                renderNotes()
+                            }
+                            .show()
+                    }
+                })
             }
-            heading.addView(label(note.title, 15, CREAM, bold = true), LinearLayout.LayoutParams(
-                0,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                1f,
-            ))
-            heading.addView(TextView(this).apply {
-                text = "×"
-                textSize = 22f
-                setTextColor(GOLD)
-                gravity = Gravity.CENTER
-                contentDescription = "Eliminar ${note.title}"
-                setOnClickListener {
-                    AlertDialog.Builder(this@MainActivity)
-                        .setTitle("Eliminar nota")
-                        .setMessage("¿Quieres eliminar «${note.title}»?")
-                        .setNegativeButton("Cancelar", null)
-                        .setPositiveButton("Eliminar") { _, _ ->
-                            store.removeNote(note.id)
-                            if (editingNoteId == note.id) startNewNote()
-                            renderNotes()
-                        }
-                        .show()
-                }
-            }, LinearLayout.LayoutParams(dp(32), dp(32)))
-            card.addView(heading)
-            card.addView(label(note.content, 13, MUTED).apply {
-                maxLines = 3
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(0, dp(6), 0, 0)
-            })
-            notesList.addView(card, LinearLayout.LayoutParams(dp(220), dp(116)).apply {
-                marginEnd = dp(10)
-            })
+            notesPreview.addView(row, matchWidth().apply { bottomMargin = dp(8) })
         }
+    }
+
+    private fun openNotes(noteId: String? = null, createNewNote: Boolean = false) {
+        startActivity(Intent(this, NotesActivity::class.java).apply {
+            noteId?.let { putExtra(NotesActivity.EXTRA_NOTE_ID, it) }
+            if (createNewNote) putExtra(NotesActivity.EXTRA_CREATE_NOTE, true)
+        })
     }
 
     private fun pickEventDate(title: String, kind: String) {
@@ -977,7 +869,7 @@ class MainActivity : Activity() {
         setPadding(0, 0, 0, dp(12))
     }
 
-    private fun label(text: String, size: Int, color: Int, bold: Boolean = false) =
+    private fun label(text: CharSequence, size: Int, color: Int, bold: Boolean = false) =
         TextView(this).apply {
             this.text = text
             textSize = size.toFloat()
