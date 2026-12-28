@@ -185,8 +185,7 @@ class NotesActivity : Activity() {
             contentIsHtml = true,
         )
         store.saveNote(note)
-        editingNoteId = note.id
-        renderNotes()
+        startNewNote()
         toast("Nota guardada en este dispositivo.")
     }
 
